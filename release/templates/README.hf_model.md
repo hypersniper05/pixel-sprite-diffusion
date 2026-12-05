@@ -67,26 +67,27 @@ You need Python 3.10 or later.
 2. Download the model files. This command downloads the small model only.
 
    ```
-   hf download {{HF_MODEL}} --local-dir pixel-sprite-diffusion --include "pixelart_onnx.py" "onnx/config.json" "onnx/clip_*" "onnx/unet_small.onnx"
+   hf download {{HF_MODEL}} pixelart_onnx.py onnx/config.json onnx/clip_text.onnx onnx/clip_merges.txt onnx/unet_small.onnx --local-dir pixel-sprite-diffusion
    ```
 
 3. Make sprites.
 
    ```
-   python pixel-sprite-diffusion/pixelart_onnx.py "red dragon" --model small --n 8 --out dragon.png
+   cd pixel-sprite-diffusion
+   python pixelart_onnx.py "red dragon" --model small --n 8 --out dragon.png
    ```
 
 The command writes one PNG file with eight sprites.
-To use a different model, change `unet_small.onnx` in step 2 and `--model small` in step 3.
+To use a different model, change `onnx/unet_small.onnx` in step 2 and `--model small` in step 3.
 Use `--seed 1` to get the same sprites each time.
 Use `--steps` and `--cfg` to change the number of steps and the guidance strength.
 
-You can also call the code from Python:
+You can also call the code from Python. Run it in the `pixel-sprite-diffusion` folder:
 
 ```python
 from pixelart_onnx import PixelArt, sheet
 
-pa = PixelArt("pixel-sprite-diffusion/onnx", model="small")
+pa = PixelArt("onnx", model="small")
 sprites = pa.sample("blue potion", n=8, steps=32, cfg=1.5, seed=1)   # uint8 array [8, 16, 16, 3]
 sheet(sprites, scale=16).save("potion.png")
 ```

@@ -48,29 +48,31 @@ You need Python 3.10 or later.
    pip install onnxruntime numpy pillow huggingface_hub
    ```
 
-2. Download the model files.
+2. Download the runtime and the small model (88 MB).
 
    ```
-   hf download {{HF_MODEL}} --local-dir pixel-sprite-diffusion
+   hf download {{HF_MODEL}} pixelart_onnx.py onnx/config.json onnx/clip_text.onnx onnx/clip_merges.txt onnx/unet_small.onnx --local-dir pixel-sprite-diffusion
    ```
 
 3. Make sprites.
 
    ```
-   python pixel-sprite-diffusion/pixelart_onnx.py "red dragon" --model small --n 8 --out dragon.png
+   cd pixel-sprite-diffusion
+   python pixelart_onnx.py "red dragon" --model small --n 8 --out dragon.png
    ```
 
 The command writes one PNG file with eight sprites.
-Use `--model large` or `--model xl` for more detail.
+For more detail, add `onnx/unet_large.onnx` or `onnx/unet_xl.onnx` to step 2.
+Then use `--model large` or `--model xl` in step 3.
 Use `--seed 1` to get the same sprites each time.
 Use `--steps` and `--cfg` to change the number of steps and the guidance strength.
 
-You can also call the code from Python:
+You can also call the code from Python. Run it in the `pixel-sprite-diffusion` folder:
 
 ```python
 from pixelart_onnx import PixelArt, sheet
 
-pa = PixelArt("pixel-sprite-diffusion/onnx", model="xl")
+pa = PixelArt("onnx", model="small")
 sprites = pa.sample("blue potion", n=8, steps=32, cfg=1.5, seed=1)   # uint8 array [8, 16, 16, 3]
 sheet(sprites, scale=16).save("potion.png")
 ```
