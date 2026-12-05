@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Pixel Studio</title>
+<style>
+  :root {
+    --bg: #0f1115; --surface: #171a20; --raised: #1f232b; --line: #2b303a; --line2: #3a404c;
+    --ink: #eceef2; --ink2: #a3abb8; --ink3: #737b89;
+    --accent: #3ecf8e; --accent-ink: #06281a; --amber: #f5b84a;
+    --good: #0aac23; --warn: #fbb315; --bad: #dc3c3d; --series: #338ced;
+    --r: 12px; --nav: 216px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
+  h2 { font-size: 16px; } h3 { font-size: 13px; color: var(--ink2); text-transform: uppercase; letter-spacing: .06em; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  /* ---------- shell ---------- */
+  .top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
+    background: rgba(15,17,21,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .logo { width: 26px; height: 26px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; flex: none; }
+  .logo i { background: var(--accent); border-radius: 1px; } .logo i:nth-child(2n) { background: var(--amber); }
+  .logo i:nth-child(5) { background: var(--series); }
+  .top h1 { font-size: 17px; letter-spacing: .01em; }
+  .top .sp { flex: 1; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px;
+    background: var(--raised); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink2); white-space: nowrap; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink3); flex: none; }
+  .dot.run { background: var(--accent); box-shadow: 0 0 0 0 rgba(62,207,142,.6); animation: pulse 1.8s infinite; }
+  .dot.ok { background: var(--good); } .dot.bad { background: var(--bad); } .dot.warn { background: var(--warn); }
+  @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(62,207,142,0); } 100% { box-shadow: 0 0 0 0 rgba(62,207,142,0); } }
+
+  .nav { position: fixed; left: 0; top: 0; bottom: 0; width: var(--nav); padding: 64px 10px 16px; z-index: 10;
+    background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; }
+  .nav button { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 10px;
+    background: none; color: var(--ink2); cursor: pointer; text-align: left; font-size: 14.5px; position: relative; }
+  .nav button svg { width: 20px; height: 20px; flex: none; }
+  .nav button:hover { background: var(--raised); color: var(--ink); }
+  .nav button.on { background: rgba(62,207,142,.13); color: var(--accent); font-weight: 600; }
+  .nav button small { display: block; font-size: 11.5px; color: var(--ink3); font-weight: 400; }
+  .nav .badge { position: absolute; right: 10px; top: 50%; margin-top: -4px; }
+  main { margin-left: var(--nav); padding: 18px 20px 40px; max-width: 1500px; }
+  .view { display: none; } .view.on { display: block; }
+  [hidden] { display: none !important; }
+
+  .cols { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; min-width: 0; }
+  .card > h2 { margin-bottom: 12px; }
+  .card-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .card-h h2 { margin: 0; } .card-h .sp { flex: 1; }
+  details.card > summary { cursor: pointer; font-weight: 600; font-size: 16px; list-style: none; display: flex; align-items: center; }
+  details.card > summary::after { content: "+"; margin-left: auto; color: var(--ink3); font-size: 20px; line-height: 1; }
+  details.card[open] > summary::after { content: "\2212"; }
+  details.card[open] > summary { margin-bottom: 12px; }
+  details.adv { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+  details.adv > summary { cursor: pointer; color: var(--ink2); font-size: 13.5px; }
+
+  /* ---------- forms ---------- */
+  label { display: block; font-size: 12.5px; color: var(--ink2); margin: 12px 0 5px; }
+  label:first-child { margin-top: 0; }
+  input[type=text], input[type=number], select, textarea { width: 100%; padding: 9px 11px; background: var(--bg);
+    border: 1px solid var(--line2); border-radius: 9px; outline: none; min-height: 40px; }
+  textarea { resize: vertical; min-height: 62px; }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(62,207,142,.18); }
+  input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .check { display: flex; align-items: center; gap: 9px; font-size: 14px; color: var(--ink); margin-top: 12px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+  .hint { font-size: 12.5px; color: var(--ink3); margin-top: 6px; }
+  .val { color: var(--ink); font-variant-numeric: tabular-nums; float: right; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 16px; min-height: 40px;
+    border-radius: 9px; border: 1px solid var(--line2); background: var(--raised); color: var(--ink); cursor: pointer;
+    font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .btn:hover { border-color: var(--ink3); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn.danger { color: #ff8f8f; border-color: #6b2c2e; background: #2a1719; }
+  .btn.sm { padding: 5px 10px; min-height: 30px; font-size: 12.5px; font-weight: 500; border-radius: 7px; }
+  .btn.wide { width: 100%; margin-top: 14px; min-height: 46px; font-size: 15px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+  .seg { display: flex; background: var(--bg); border: 1px solid var(--line2); border-radius: 9px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; border: 0; background: none; color: var(--ink2); padding: 7px; border-radius: 7px; cursor: pointer; font-size: 13.5px; }
+  .seg button.on { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--line2); }
+  .msg { font-size: 13px; color: var(--ink2); margin-top: 10px; min-height: 18px; overflow-wrap: anywhere; }
+  .msg.err { color: #ff8f8f; } .msg.ok { color: var(--accent); }
+
+  /* ---------- generate ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .tile { aspect-ratio: 1; width: 100%; image-rendering: pixelated; background: #808080; border-radius: 8px;
+    border: 2px solid transparent; cursor: pointer; display: block; }
+  .tile:hover, .tile:focus-visible { border-color: var(--accent); outline: none; }
+  .px { image-rendering: pixelated; }
+  .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .scroll-x img { display: block; max-width: none; border-radius: 8px; }
+  .empty { color: var(--ink3); text-align: center; padding: 46px 16px; font-size: 14px; }
+  .hist { display: flex; gap: 8px; overflow-x: auto; padding-top: 4px; }
+  .hist button { flex: none; background: var(--raised); border: 1px solid var(--line); border-radius: 9px; padding: 6px;
+    cursor: pointer; display: flex; gap: 8px; align-items: center; max-width: 190px; }
+  .hist img { width: 34px; height: 34px; image-rendering: pixelated; border-radius: 5px; background: #808080; flex: none; }
+  .hist span { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---------- runs ---------- */
+  .runlist { display: flex; flex-direction: column; gap: 8px; }
+  .runc { text-align: left; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    cursor: pointer; display: block; width: 100%; }
+  .runc:hover { border-color: var(--line2); } .runc.on { border-color: var(--accent); background: rgba(62,207,142,.07); }
+  .runc b { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+  .runc .row1 { display: flex; align-items: center; gap: 8px; }
+  .runc .row2 { font-size: 12.5px; color: var(--ink2); margin-top: 3px; }
+  .tag { font-size: 11.5px; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line2); color: var(--ink2);
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+  .tag.running { color: var(--accent); border-color: rgba(62,207,142,.45); }
+  .tag.failed { color: #ff8f8f; border-color: #6b2c2e; }
+  .bar { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+  .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s; }
+  .bar.amber > i { background: var(--amber); } .bar.red > i { background: var(--bad); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; }
+  .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+  .stat span { display: block; font-size: 11.5px; color: var(--ink3); text-transform: uppercase; letter-spacing: .05em; }
+  .stat b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .stat small { display: block; font-size: 12px; color: var(--ink2); }
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  .chart .tip { position: absolute; pointer-events: none; background: var(--raised); border: 1px solid var(--line2);
+    border-radius: 8px; padding: 6px 9px; font-size: 12.5px; white-space: nowrap; display: none; z-index: 2;
+    box-shadow: 0 6px 18px rgba(0,0,0,.4); }
+  .chart .tip b { font-size: 14px; display: block; } .chart .tip span { color: var(--ink2); }
+  .chart-t { font-size: 13.5px; font-weight: 600; margin: 4px 0 6px; } .chart-t small { color: var(--ink3); font-weight: 400; margin-left: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--ink3); font-weight: 500; font-size: 12px; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr.best td { background: rgba(62,207,142,.08); }
+  td.act { text-align: right; white-space: nowrap; } td.act .btn { margin-left: 4px; }
+  pre.log { background: #0a0b0e; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 0;
+    font: 12px/1.5 Consolas, "Cascadia Mono", Menlo, monospace; color: #c9d1db; max-height: 300px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .viewer img { width: 100%; max-width: 560px; display: block; margin: 0 auto; border-radius: 8px; image-rendering: pixelated; background: #000; }
+  .viewer .ctl { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .viewer .ctl span { font-size: 13px; color: var(--ink2); white-space: nowrap; min-width: 86px; text-align: center; }
+
+  /* ---------- taste ---------- */
+  .tq-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .tq-prompt { font-size: 21px; font-weight: 600; color: var(--amber); overflow-wrap: anywhere; }
+  .tq-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 760px; margin: 12px auto; }
+  .tq-cell { position: relative; }
+  .tq-cell kbd { position: absolute; left: 7px; top: 7px; background: rgba(0,0,0,.6); color: #fff; border-radius: 5px;
+    font: 11px/1 Consolas, monospace; padding: 3px 5px; pointer-events: none; }
+  .tq-cell .tile { border-width: 3px; }
+  .tq-fix { position: absolute; right: 7px; top: 7px; width: 34px; height: 34px; border-radius: 8px; border: 0; cursor: pointer;
+    background: rgba(0,0,0,.6); color: #fff; display: grid; place-items: center; padding: 0; }
+  .tq-fix:hover, .tq-fix:focus-visible { background: var(--accent); color: #06240f; }
+  .tq-fix svg { width: 17px; height: 17px; }
+  #fix { width: min(460px, 94vw); }
+  #fx-cv { width: 100%; aspect-ratio: 1; image-rendering: pixelated; border-radius: 8px; border: 1px solid var(--line2);
+    cursor: crosshair; touch-action: none; display: block; }
+  .fx-pal { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+  .fx-pal button { width: 32px; height: 32px; border-radius: 7px; border: 2px solid var(--line2); cursor: pointer; padding: 0;
+    font-size: 10.5px; font-weight: 600; color: var(--ink); background: var(--raised); }
+  .fx-pal button.auto { width: auto; padding: 0 10px; }
+  .fx-pal button.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .tq-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .steps { display: flex; gap: 8px; align-items: center; font-size: 12.5px; color: var(--ink3); flex-wrap: wrap; }
+  .steps b { color: var(--ink); font-weight: 600; } .steps i { width: 18px; height: 1px; background: var(--line2); }
+
+  /* ---------- system ---------- */
+  .gpus { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .gpu b { font-size: 15px; } .gpu .m { font-size: 12.5px; color: var(--ink2); margin: 6px 0 4px; display: flex; justify-content: space-between; }
+  .job { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .job:last-child { border-bottom: 0; } .job .who { flex: 1; min-width: 160px; } .job .who small { display: block; color: var(--ink3); font-size: 12px; overflow-wrap: anywhere; }
+
+  /* ---------- overlay ---------- */
+  dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--line2); border-radius: 14px; padding: 20px;
+    max-width: min(460px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { margin-bottom: 8px; } dialog p { color: var(--ink2); margin: 0 0 16px; overflow-wrap: anywhere; }
+  dialog .row { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+  #zoom img { width: min(72vw, 420px); aspect-ratio: 1; image-rendering: pixelated; border-radius: 10px; background: #808080; display: block; margin: 0 auto 14px; }
+  #toast { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--raised); border: 1px solid var(--line2);
+    padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 50; display: none; max-width: calc(100vw - 32px); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  #toast.err { border-color: #6b2c2e; color: #ffb0b0; }
+
+  /* ---------- phone / tablet ---------- */
+  @media (max-width: 900px) {
+    html, body { font-size: 16px; }
+    .nav { top: auto; right: 0; width: auto; height: auto; flex-direction: row; padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+      border-right: 0; border-top: 1px solid var(--line); gap: 2px; }
+    .nav button { flex: 1; flex-direction: column; gap: 3px; padding: 7px 2px; font-size: 11.5px; text-align: center; min-height: 52px; justify-content: center; }
+    .nav button small { display: none; } .nav button svg { width: 22px; height: 22px; }
+    .nav .badge { right: 50%; top: 6px; margin: 0 -20px 0 0; }
+    main { margin-left: 0; padding: 12px 12px 96px; }
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    .cols.main-first > .stack:first-child { order: 2; }
+    .card { padding: 14px; }
+    .tq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hide-sm { display: none !important; }
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h1>Pixel Studio</h1>
+  <div class="sp"></div>
+  <span class="chip hide-sm" id="chip-gpu"></span>
+  <span class="chip" id="chip-jobs"><span class="dot"></span><span>connecting</span></span>
+</header>
+
+<nav class="nav" id="nav">
+  <button data-v="generate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span>Generate<small>Try prompts on a model</small></span></button>
+  <button data-v="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20h18M5 16l4-5 4 3 6-9"/><circle cx="19" cy="5" r="1.6"/></svg><span>Train<small>Start and watch runs</small></span><i class="dot run badge" id="nb-train" hidden></i></button>
+  <button data-v="taste"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.600-7 10-7 10z"/></svg><span>Taste<small>Rank, then fine-tune</small></span><i class="dot run badge" id="nb-taste" hidden></i></button>
+  <button data-v="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h4v4H8zM2 10h2M2 14h2M20 10h2M20 14h2"/></svg><span>System<small>GPUs, jobs and logs</small></span></button>
+</nav>
+
+<main>
+  <!-- ================= GENERATE ================= -->
+  <section class="view" id="v-generate">
+    <div class="cols">
+      <div class="stack">
+        <div class="card">
+          <label for="g-prompt">Prompt</label>
+          <textarea id="g-prompt" rows="2" placeholder="e.g. red dragon egg">battle axe</textarea>
+          <label>Model</label>
+          <select class="ckpt" aria-label="Model checkpoint"></select>
+          <label>Mode</label>
+          <div class="seg" id="g-mode"><button data-m="single" class="on">Images</button><button data-m="matrix">Compare settings</button></div>
+
+          <div id="g-single">
+            <div class="g2">
+              <div><label>Guidance (CFG) <span class="val" id="g-cfgv"></span></label><input type="range" id="g-cfg" min="0" max="6" step="0.1" value="1.5"></div>
+              <div><label for="g-steps">Steps</label><select id="g-steps"><option>8</option><option>16</option><option selected>32</option><option>64</option><option>128</option></select></div>
+            </div>
+            <div class="g2">
+              <div><label for="g-n">Images</label><select id="g-n"><option>4</option><option selected>8</option><option>12</option><option>16</option></select></div>
+              <div><label for="g-seed">Seed (0 = random)</label><input type="number" id="g-seed" value="0" min="0" inputmode="numeric"></div>
+            </div>
+          </div>
+          <div id="g-matrix" hidden>
+            <div class="g2">
+              <div><label>Rows vary</label><select id="g-rp"><option value="cfg">Guidance</option><option value="steps">Steps</option><option value="eps_scale">Noise scale</option><option value="seed">Seed</option></select></div>
+              <div><label>Row values</label><input type="text" id="g-rv" value="1.5, 2.0, 2.5, 3.0"></div>
+            </div>
+            <div class="g2">
+              <div><label>Columns vary</label><select id="g-cp"><option value="steps">Steps</option><option value="cfg">Guidance</option><option value="eps_scale">Noise scale</option><option value="seed">Seed</option></select></div>
+              <div><label>Column values</label><input type="text" id="g-cv" value="16, 32, 64"></div>
+            </div>
+            <div class="hint">One sprite per cell, same seed everywhere, so only the two settings change. Up to 36 cells.</div>
+          </div>
+
+          <details class="adv">
+            <summary>Advanced</summary>
+            <label>Noise scale <span class="val" id="g-epsv"></span></label>
+            <input type="range" id="g-eps" min="0.5" max="1.5" step="0.05" value="1.0">
+            <label class="check"><input type="checkbox" id="g-snap" checked> Snap colours to the pixel-art palette</label>
+            <label class="check"><input type="checkbox" id="g-wrap"> Wrap as "a pixel art of &hellip;" (older models only)</label>
+          </details>
+          <button class="btn primary wide" id="g-go">Generate</button>
+          <div class="msg" id="g-msg"></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card">
+          <div class="empty" id="g-empty">Your sprites appear here. Tap one to enlarge or save it.</div>
+          <div class="tiles" id="g-tiles"></div>
+          <div class="scroll-x" id="g-mx" hidden><img class="px" id="g-mximg" alt="settings comparison"></div>
+          <div class="msg" id="g-info"></div>
+        </div>
+        <div class="card" id="g-histcard" hidden>
+          <h3>This session</h3>
+          <div class="hist" id="g-hist"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TRAIN ================= -->
+  <section class="view" id="v-train">
+    <div class="cols">
+      <div class="stack">
+        <details class="card" id="t-new">
+          <summary>New training run</summary>
+          <label for="t-size">Model size</label>
+          <select id="t-size"></select>
+          <div class="g2">
+            <div><label for="t-epochs">Epochs</label><input type="number" id="t-epochs" value="15" min="1" max="500" inputmode="numeric"></div>
+            <div><label for="t-name">Run name</label><input type="text" id="t-name" placeholder="medium_v3" autocapitalize="off" autocomplete="off"></div>
+          </div>
+          <label for="t-dev">GPU</label>
+          <select id="t-dev" class="dev"></select>
+          <details class="adv">
+            <summary>Advanced</summary>
+            <label for="t-resume">Continue from a checkpoint</label>
+            <select id="t-resume"><option value="">No, start from scratch</option></select>
+            <div class="hint">Continuing keeps the run's model layout. "Epochs" is the new total, and the learning-rate curve is stretched over it.</div>
+            <div class="g2">
+              <div><label for="t-lr">Learning rate</label><input type="text" id="t-lr" placeholder="size default" inputmode="decimal"></div>
+              <div><label for="t-batch">Batch size</label><input type="number" id="t-batch" placeholder="128" inputmode="numeric"></div>
+            </div>
+            <label for="t-seed">Seed (0 = random)</label><input type="number" id="t-seed" value="0" min="0" inputmode="numeric">
+          </details>
+          <button class="btn primary wide" id="t-go">Start training</button>
+          <div class="msg" id="t-msg"></div>
+        </details>
+        <div class="card">
+          <h2>Training runs</h2>
+          <div class="runlist" id="t-runs"><div class="empty">Loading&hellip;</div></div>
+        </div>
+      </div>
+      <div class="stack" id="t-detail"><div class="card"><div class="empty">Pick a run to see its loss curve, samples and checkpoints.</div></div></div>
+    </div>
+  </section>
+
+  <!-- ================= TASTE ================= -->
+  <section class="view" id="v-taste">
+    <div class="cols main-first">
+      <div class="stack">
+        <div class="card">
+          <h2>1 &middot; Model to tune</h2>
+          <select class="ckpt" aria-label="Model checkpoint"></select>
+          <div class="hint">Your picks belong to this exact model. Fine-tuning starts from it and uses only the rounds you ranked on it.</div>
+          <div class="stats" style="margin-top:12px">
+            <div class="stat"><span>Rounds ranked</span><b id="q-rounds">0</b><small id="q-pairs">0 training pairs</small></div>
+            <div class="stat"><span>Prompts covered</span><b id="q-cov">0</b><small id="q-pass">pass 1</small></div>
+          </div>
+        </div>
+        <details class="card" id="q-new" open>
+          <summary>3 &middot; Fine-tune on your picks</summary>
+          <div class="g2">
+            <div><label for="d-name">Run name</label><input type="text" id="d-name" placeholder="taste_m2" autocapitalize="off" autocomplete="off"></div>
+            <div><label for="d-epochs">Epochs</label><input type="number" id="d-epochs" value="20" min="1" max="500" inputmode="numeric"></div>
+          </div>
+          <label for="d-dev">GPU</label>
+          <select id="d-dev" class="dev"></select>
+          <details class="adv">
+            <summary>Advanced</summary>
+            <div class="g2">
+              <div><label for="d-beta">Strength (beta)</label><input type="text" id="d-beta" value="2000" inputmode="decimal"></div>
+              <div><label for="d-lr">Learning rate</label><input type="text" id="d-lr" value="5e-5" inputmode="decimal"></div>
+            </div>
+            <div class="g2">
+              <div><label for="d-hold">Held-out prompts</label><select id="d-hold"><option value="0.15" selected>15%</option><option value="0.25">25%</option><option value="0.1">10%</option><option value="0">None</option></select></div>
+              <div><label for="d-every">Check every</label><select id="d-every"><option value="5" selected>5 epochs</option><option value="2">2 epochs</option><option value="10">10 epochs</option></select></div>
+            </div>
+            <div class="hint">Held-out prompts are never trained on. Accuracy on them shows whether it learned your taste or only memorised your picks.</div>
+          </details>
+          <button class="btn primary wide" id="d-go">Start fine-tuning</button>
+          <div class="msg" id="d-msg"></div>
+        </details>
+        <div class="card">
+          <h2>Fine-tune runs</h2>
+          <div class="runlist" id="q-runs"><div class="empty">None yet.</div></div>
+        </div>
+      </div>
+      <div class="stack">
+        <div class="card" id="q-rank">
+          <div class="card-h"><h2>2 &middot; Pick the best of eight</h2><div class="sp"></div><span class="tag" id="q-pos"></span></div>
+          <div class="bar"><i id="q-bar" style="width:0"></i></div>
+          <div class="tq-head" style="margin-top:14px"><span class="tq-prompt" id="q-prompt">&nbsp;</span><span class="hint" id="q-round" style="margin:0"></span></div>
+          <div class="tq-grid" id="q-grid"></div>
+          <div class="tq-actions">
+            <button class="btn" id="q-reroll">New eight <span class="hide-sm">(R)</span></button>
+            <button class="btn" id="q-skip">Skip <span class="hide-sm">(S)</span></button>
+            <button class="btn" id="q-undo">Undo last <span class="hide-sm">(U)</span></button>
+            <button class="btn primary" id="q-more" hidden>Another pass</button>
+          </div>
+          <div class="msg" id="q-msg" style="text-align:center">Tap the sprite that best fits the prompt. It saves at once and moves on.</div>
+        </div>
+        <div id="q-detail" class="stack"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SYSTEM ================= -->
+  <section class="view" id="v-system">
+    <div class="stack">
+      <div class="card"><h2>Graphics cards</h2><div class="gpus" id="s-gpus"></div></div>
+      <div class="card"><h2>Jobs started here</h2><div id="s-jobs"><div class="empty">No jobs yet. Start one from Train or Taste.</div></div></div>
+      <div class="card" id="s-logcard" hidden><div class="card-h"><h2 id="s-logtitle">Log</h2><div class="sp"></div><button class="btn sm" id="s-logclose">Close</button></div><pre class="log" id="s-log"></pre></div>
+      <div class="card"><h2>All runs on disk</h2><div class="scroll-x"><table id="s-runs"></table></div></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="confirm"><h2 id="c-title"></h2><p id="c-body"></p><div class="row"><button class="btn" id="c-no">Cancel</button><button class="btn primary" id="c-yes">OK</button></div></dialog>
+<dialog id="zoom"><img id="z-img" alt="sprite"><div class="row"><button class="btn" id="z-close">Close</button><button class="btn" id="z-dl16">Save 16&times;16</button><button class="btn primary" id="z-dl">Save 512&times;512</button></div></dialog>
+<dialog id="more"><h2>Train more epochs</h2>
+  <p class="msg" id="m-from" style="margin:0 0 10px"></p>
+  <label for="m-extra">Extra epochs</label><input type="number" id="m-extra" value="5" min="1" max="200" inputmode="numeric">
+  <label for="m-dev">GPU</label><select id="m-dev" class="dev"></select>
+  <div class="hint" id="m-hint"></div>
+  <div class="msg" id="m-msg"></div>
+  <div class="row"><button class="btn" id="m-cancel">Cancel</button><button class="btn primary" id="m-go">Start</button></div>
+</dialog>
+<dialog id="fix"><h2>Touch up, then pick</h2>
+  <p class="msg" style="margin:0 0 10px">Tap a pixel to repair it. Smart fill blends it into its neighbours; or choose a colour first. Keep it to small flaws.</p>
+  <canvas id="fx-cv" width="16" height="16"></canvas>
+  <div class="fx-pal" id="fx-pal"></div>
+  <div class="msg" id="fx-msg"></div>
+  <div class="row"><button class="btn" id="fx-cancel">Cancel</button><button class="btn" id="fx-undo">Undo</button><button class="btn" id="fx-reset">Reset</button><button class="btn primary" id="fx-save">Save as best</button></div>
+</dialog>
+<div id="toast"></div>
+
+<script>
+"use strict";
+// ============================================================ helpers ==
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const SVG = "http://www.w3.org/2000/svg";
+// h("div", {class:"x", text:"hi", onclick: fn}, child, ...) - text always via textContent
+function h(tag, a = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(a)) {
+    if (v == null || v === false) continue;
+    if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "class") e.className = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
+  return e;
+}
+function s(tag, a = {}) { const e = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; }
+async function api(url, body) {
+  let r;
+  try {
+    r = await fetch(url, body === undefined ? undefined :
+      { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch (e) { throw new Error("can't reach the server"); }
+  let j = null;
+  try { j = await r.json(); } catch (e) { /* not json */ }
+  if (r.status === 403) throw new Error("this action is only allowed from your home network or Tailscale");
+  if (!r.ok || (j && j.error)) throw new Error((j && j.error) || "server error " + r.status);
+  return j;
+}
+let toastT;
+function toast(msg, err) { const t = $("#toast"); t.textContent = msg; t.className = err ? "err" : ""; t.style.display = "block"; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = "none", err ? 6000 : 2600); }
+function setMsg(id, text, cls) { const e = $(id); e.textContent = text || ""; e.className = "msg" + (cls ? " " + cls : ""); }
+function ask(title, body, yes = "OK", danger = false) {
+  return new Promise(res => {
+    const d = $("#confirm");
+    $("#c-title").textContent = title; $("#c-body").textContent = body;
+    const y = $("#c-yes"); y.textContent = yes; y.className = "btn " + (danger ? "danger" : "primary");
+    const done = v => { d.close(); y.onclick = $("#c-no").onclick = d.oncancel = null; res(v); };
+    y.onclick = () => done(true); $("#c-no").onclick = () => done(false); d.oncancel = () => done(false);
+    d.showModal();
+  });
+}
+const fmtDur = sec => { if (sec == null || !isFinite(sec)) return "-"; sec = Math.round(sec); const hh = Math.floor(sec / 3600), mm = Math.floor(sec % 3600 / 60); return hh ? `${hh}h ${String(mm).padStart(2, "0")}m` : mm ? `${mm}m` : `${sec}s`; };
+const ago = ts => { const d = Date.now() / 1000 - ts; return d < 90 ? "just now" : d < 3600 ? `${Math.round(d / 60)} min ago` : d < 86400 ? `${Math.round(d / 3600)} h ago` : `${Math.round(d / 86400)} d ago`; };
+const fmtN = n => n == null ? "-" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(0) + "k" : String(n);
+const pct = (v, d = 1) => v == null ? "-" : (v * 100).toFixed(d) + "%";
+const short = c => c.replace(/^runs\//, "").replace(/\.pt$/, "").replace("/ckpt_", " / ");
+
+// ============================================================ state ==
+const S = { ckpts: [], ckpt: localStorage.getItem("ckpt") || "", status: null, runs: [], meta: null,
+            sel: { train: null, dpo: null }, view: "generate", charts: [] };
+
+// ============================================================ nav ==
+function go(v) {
+  if (!$("#v-" + v)) v = "generate";
+  S.view = v;
+  $$(".view").forEach(e => e.classList.toggle("on", e.id === "v-" + v));
+  $$("#nav button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
+  if (v === "taste") { tqEnsure(); refreshPrefs(); }
+  if (v === "train" || v === "taste" || v === "system") refreshRuns();
+  requestAnimationFrame(redrawCharts);
+  window.scrollTo(0, 0);
+}
+$$("#nav button").forEach(b => b.onclick = () => go(b.dataset.v));
+
+// ============================================================ models ==
+function fillCkpts() {
+  const groups = {};
+  for (const c of S.ckpts) (groups[c.split("/")[1]] ||= []).push(c);
+  for (const sel of $$("select.ckpt")) {
+    sel.replaceChildren(...Object.entries(groups).map(([run, cs]) =>
+      h("optgroup", { label: run }, cs.map(c => h("option", { value: c, text: c.split("/")[2].replace(/^ckpt_/, "").replace(/\.pt$/, "") + "  ·  " + run })))));
+    sel.value = S.ckpt;
+  }
+  const tr = $("#t-resume"), keep = tr.value;
+  tr.replaceChildren(h("option", { value: "", text: "No, start from scratch" }),
+    ...S.ckpts.filter(c => /ckpt_ep\d+\.pt$/.test(c)).map(c => h("option", { value: c, text: short(c) })));
+  tr.value = keep;
+}
+function setCkpt(c, quiet) {
+  if (!S.ckpts.includes(c)) return;
+  const changed = c !== S.ckpt;
+  S.ckpt = c; localStorage.setItem("ckpt", c);
+  for (const sel of $$("select.ckpt")) sel.value = c;
+  if (changed && !quiet) { tq.round = null; tq.goal = 1; if (S.view === "taste") { tqStart(); refreshPrefs(); } }
+}
+$$("select.ckpt").forEach(sel => sel.onchange = () => setCkpt(sel.value));
+async function loadCkpts() {
+  const o = await api("/options");
+  S.ckpts = o.ckpts;
+  if (!S.ckpts.includes(S.ckpt)) S.ckpt = o.default || "";
+  fillCkpts();
+  $("#g-go").disabled = !S.ckpts.length;
+  if (!S.ckpts.length) setMsg("#g-msg", "No checkpoints yet. Train a model first.");
+}
+
+// ============================================================ generate ==
+let gMode = "single";
+const hist = [];
+$$("#g-mode button").forEach(b => b.onclick = () => {
+  gMode = b.dataset.m;
+  $$("#g-mode button").forEach(x => x.classList.toggle("on", x === b));
+  $("#g-matrix").hidden = gMode !== "matrix"; $("#g-single").hidden = gMode !== "single";
+});
+const bindVal = (inp, out) => { const f = () => $(out).textContent = Number($(inp).value).toFixed(inp === "#g-eps" ? 2 : 1); $(inp).oninput = f; f(); };
+bindVal("#g-cfg", "#g-cfgv"); bindVal("#g-eps", "#g-epsv");
+function showTiles(tiles) {
+  $("#g-empty").hidden = true; $("#g-mx").hidden = true;
+  $("#g-tiles").replaceChildren(...tiles.map((src, i) => h("img", { class: "tile", src, alt: "sprite " + (i + 1), tabindex: 0, onclick: () => zoom(src) })));
+}
+async function generate() {
+  const prompt = $("#g-prompt").value.trim();
+  if (!prompt) return setMsg("#g-msg", "Type a prompt first.", "err");
+  const body = { prompt, wrap: $("#g-wrap").checked, ckpt: S.ckpt, snap: $("#g-snap").checked, seed: parseInt($("#g-seed").value) || 0 };
+  if (gMode === "single") Object.assign(body, { cfg: +$("#g-cfg").value, steps: +$("#g-steps").value, n: +$("#g-n").value, eps_scale: +$("#g-eps").value });
+  else Object.assign(body, { row_param: $("#g-rp").value, row_values: $("#g-rv").value, col_param: $("#g-cp").value, col_values: $("#g-cv").value });
+  const b = $("#g-go"); b.disabled = true; setMsg("#g-msg", "Generating…");
+  try {
+    const j = await api(gMode === "matrix" ? "/matrix" : "/generate", body);
+    if (gMode === "matrix") {
+      $("#g-empty").hidden = true; $("#g-tiles").replaceChildren(); $("#g-mx").hidden = false; $("#g-mximg").src = j.image;
+    } else {
+      showTiles(j.tiles);
+      hist.unshift({ prompt, tiles: j.tiles, seed: j.seed, ckpt: S.ckpt });
+      hist.length = Math.min(hist.length, 10);
+      $("#g-histcard").hidden = false;
+      $("#g-hist").replaceChildren(...hist.map(x => h("button", { title: x.prompt, onclick: () => { showTiles(x.tiles); setMsg("#g-info", `"${x.prompt}" · seed ${x.seed} · ${short(x.ckpt)}`); } },
+        h("img", { src: x.tiles[0], alt: "" }), h("span", { text: x.prompt }))));
+    }
+    let info = `Seed ${j.seed} · ${short(S.ckpt)}`, cls = "";
+    if (j.corpus) {
+      const c = j.corpus;
+      info += ` · training captions: ${c.exact.toLocaleString()} exact, ${c.contains.toLocaleString()} containing it`;
+      if (c.contains < 5) { info += " — the model barely saw this, expect guesses"; cls = "err"; }
+    }
+    setMsg("#g-info", info, cls); setMsg("#g-msg", "");
+  } catch (e) { setMsg("#g-msg", e.message, "err"); }
+  b.disabled = false;
+}
+$("#g-go").onclick = generate;
+$("#g-prompt").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); generate(); } });
+function zoom(src) { $("#z-img").src = src; $("#zoom").showModal(); }
+$("#z-close").onclick = () => $("#zoom").close();
+$("#zoom").addEventListener("click", e => { if (e.target === $("#zoom")) $("#zoom").close(); });
+function saveSprite(size) {
+  const img = $("#z-img"), c = document.createElement("canvas");
+  c.width = c.height = size; const x = c.getContext("2d"); x.imageSmoothingEnabled = false; x.drawImage(img, 0, 0, size, size);
+  const a = h("a", { href: c.toDataURL("image/png"), download: `sprite_${size}.png` }); a.click();
+}
+$("#z-dl").onclick = () => saveSprite(512); $("#z-dl16").onclick = () => saveSprite(16);
+
+// ============================================================ charts ==
+function niceTicks(lo, hi, n = 4) {
+  if (hi <= lo) { hi = lo + 1; }
+  const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * mag, out = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(+v.toFixed(10));
+  return out;
+}
+let clipN = 0;
+// One series per chart, hover crosshair + tooltip; values are also in the table under it.
+function drawChart(box, o) {
+  const pts = o.pts.filter(p => p[1] != null && isFinite(p[1]));
+  box.replaceChildren();
+  if (pts.length < 2) { box.append(h("div", { class: "hint", text: pts.length ? `${o.yFmt(pts[0][1])} so far — the curve appears after the next point.` : "No data yet." })); return; }
+  const W = Math.max(260, box.clientWidth || 600), H = Math.min(240, Math.max(170, W * 0.36)), m = { l: 50, r: 14, t: 10, b: 28 };
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  let x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (o.robust) {      // the first few % of training is a cliff from ~1.0; scale to what follows it
+    const cut = x0 + 0.04 * (x1 - x0), later = pts.filter(p => p[0] >= cut).map(p => p[1]);
+    if (later.length > 3) y1 = Math.max(...later);
+  }
+  if (o.ref != null) { y0 = Math.min(y0, o.ref); y1 = Math.max(y1, o.ref); }
+  const pad = (y1 - y0) * 0.08 || Math.abs(y1) * 0.05 || 1; y0 -= pad; y1 += pad;
+  const X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": o.title });
+  for (const t of niceTicks(y0, y1)) {
+    svg.append(s("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: "#2b303a", "stroke-width": 1 }));
+    const tx = s("text", { x: m.l - 8, y: Y(t) + 4, "text-anchor": "end", fill: "#a3abb8", "font-size": 11 }); tx.textContent = o.yFmt(t); svg.append(tx);
+  }
+  const xt = o.xInt ? [...new Set(niceTicks(x0, x1, Math.min(6, Math.max(2, W / 110))).map(Math.round))].filter(v => v >= x0 && v <= x1) : niceTicks(x0, x1, Math.min(6, W / 110));
+  for (const t of xt) { const tx = s("text", { x: X(t), y: H - 8, "text-anchor": "middle", fill: "#a3abb8", "font-size": 11 }); tx.textContent = o.xFmt ? o.xFmt(t) : t; svg.append(tx); }
+  svg.append(s("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "#4a505c", "stroke-width": 1 }));
+  if (o.ref != null) {
+    svg.append(s("line", { x1: m.l, x2: W - m.r, y1: Y(o.ref), y2: Y(o.ref), stroke: "#737b89", "stroke-width": 1, "stroke-dasharray": "5 4" }));
+    const tx = s("text", { x: W - m.r - 4, y: Y(o.ref) - 5, "text-anchor": "end", fill: "#a3abb8", "font-size": 11 }); tx.textContent = o.refLabel; svg.append(tx);
+  }
+  const clipId = "clip" + (++clipN), cp = s("clipPath", { id: clipId });
+  cp.append(s("rect", { x: m.l, y: m.t - 4, width: W - m.l - m.r, height: H - m.t - m.b + 4 })); svg.append(cp);
+  svg.append(s("path", { d: pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join(""), fill: "none", stroke: "#338ced", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", "clip-path": `url(#${clipId})` }));
+  if (pts.length <= 40) for (const p of pts) svg.append(s("circle", { cx: X(p[0]), cy: Y(p[1]), r: 4, fill: "#338ced", stroke: "#171a20", "stroke-width": 2 }));
+  const cross = s("line", { y1: m.t, y2: H - m.b, stroke: "#737b89", "stroke-width": 1, visibility: "hidden" });
+  const mark = s("circle", { r: 5, fill: "#338ced", stroke: "#eceef2", "stroke-width": 2, visibility: "hidden" });
+  svg.append(cross, mark);
+  const tip = h("div", { class: "tip" });
+  const move = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * W;
+    let bi = 0, bd = Infinity; pts.forEach((p, i) => { const d = Math.abs(X(p[0]) - px); if (d < bd) { bd = d; bi = i; } });
+    const p = pts[bi], cx = X(p[0]), cy = Y(p[1]);
+    cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+    mark.setAttribute("cx", cx); mark.setAttribute("cy", Math.max(m.t, cy)); mark.setAttribute("visibility", "visible");
+    tip.replaceChildren(h("b", { text: o.yFmt(p[1]) }), h("span", { text: `${o.xName} ${o.xFmt ? o.xFmt(p[0]) : p[0]}` }));
+    tip.style.display = "block";
+    const sx = cx / W * r.width, left = sx > r.width / 2 ? sx - tip.offsetWidth - 12 : sx + 12;
+    tip.style.left = left + "px"; tip.style.top = Math.max(0, cy / H * r.height - 44) + "px";
+  };
+  const hide = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); mark.setAttribute("visibility", "hidden"); };
+  svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move); svg.addEventListener("pointerleave", hide);
+  box.append(svg, tip);
+}
+function chart(parent, o) {
+  parent.append(h("div", { class: "chart-t" }, o.title, o.sub ? h("small", { text: o.sub }) : null));
+  const box = h("div", { class: "chart" }); parent.append(box);
+  S.charts.push({ box, o });
+  drawChart(box, o);
+}
+function redrawCharts() { S.charts = S.charts.filter(c => c.box.isConnected); for (const c of S.charts) if (c.box.clientWidth) drawChart(c.box, c.o); }
+let rzT; addEventListener("resize", () => { clearTimeout(rzT); rzT = setTimeout(redrawCharts, 150); });
+
+// ============================================================ runs ==
+const kindOf = v => v === "train" ? "train" : "dpo";
+function tagFor(status) { return h("span", { class: "tag " + status }, h("i", { class: "dot " + (status === "running" ? "run" : status === "finished" ? "ok" : status === "failed" ? "bad" : "") }), status); }
+function runCard(r, kind) {
+  let line = "";
+  if (r.kind === "train") line = `${r.size || "?"} · ${fmtN(r.params)} params · epoch ${r.epochs_done}/${r.epochs ?? "?"}` + (r.loss != null ? ` · loss ${r.loss.toFixed(4)}` : "");
+  else line = `from ${short(r.base || "?")} · ${r.n_pairs ?? "?"} pairs` + (r.best_epoch ? ` · best epoch ${r.best_epoch} (${pct(r.best_acc, 0)})` : "");
+  return h("button", { class: "runc" + (S.sel[kind] === r.name ? " on" : ""), onclick: () => selectRun(kind, r.name) },
+    h("div", { class: "row1" }, h("b", { text: r.name }), h("span", { style: "flex:1" }), tagFor(r.status)),
+    h("div", { class: "row2", text: line }),
+    r.status === "running" && r.progress ? h("div", { class: "bar", style: "margin-top:8px" }, h("i", { style: `width:${(r.progress.frac * 100).toFixed(1)}%` })) : null);
+}
+async function refreshRuns() {
+  let j; try { j = await api("/api/runs"); } catch (e) { return; }
+  S.runs = j.runs;
+  const tr = S.runs.filter(r => r.kind === "train"), dp = S.runs.filter(r => r.kind === "dpo");
+  $("#t-runs").replaceChildren(...(tr.length ? tr.map(r => runCard(r, "train")) : [h("div", { class: "empty", text: "No training runs yet." })]));
+  $("#q-runs").replaceChildren(...(dp.length ? dp.map(r => runCard(r, "dpo")) : [h("div", { class: "empty", text: "None yet. Rank some rounds, then start one above." })]));
+  if (!S.sel.train && tr.length && S.view === "train" && innerWidth > 900) selectRun("train", tr[0].name);
+  renderAllRuns();
+}
+async function selectRun(kind, name, keepScroll) {
+  S.sel[kind] = name;
+  $$(kind === "train" ? "#t-runs .runc" : "#q-runs .runc").forEach(b => b.classList.toggle("on", $("b", b).textContent === name));
+  const box = $(kind === "train" ? "#t-detail" : "#q-detail");
+  let d; try { d = await api("/api/runs/" + encodeURIComponent(name)); } catch (e) {
+    if (S.sel[kind] !== name) return;
+    const starting = S.status && S.status.jobs.some(j => j.run === name && j.state === "running");
+    if (starting) { box.replaceChildren(h("div", { class: "card" }, h("div", { class: "msg", text: "Starting up: loading the data and the model. The first numbers show up in about a minute." }))); return; }
+    box.replaceChildren(h("div", { class: "card" }, h("div", { class: "msg err", text: e.message }))); return; }
+  if (S.sel[kind] !== name) return;
+  renderRun(d, box);
+  if (!keepScroll && innerWidth <= 900) box.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+const viewerPos = {};
+function renderRun(d, box) {
+  const job = S.status && S.status.jobs.find(j => j.run === d.name && j.state === "running");
+  const kids = [];
+  // ---- header + stats
+  const head = h("div", { class: "card" });
+  head.append(h("div", { class: "card-h" }, h("h2", { text: d.name }), tagFor(d.status), h("div", { class: "sp" }),
+    job ? h("button", { class: "btn sm danger", text: "Stop", onclick: () => stopJob(job) }) : null,
+    !job && d.kind === "train" && lastEpCkpt(d) ? h("button", { class: "btn sm primary", text: "Train more", onclick: () => moreOpen(d, lastEpCkpt(d)) }) : null));
+  const c = d.cfg, st = [];
+  if (d.kind === "train") {
+    st.push(["Model", c.size || "-", fmtN(c.params) + " params" + (d.spatial_attn ? "" : " · old attention")],
+      ["Epochs", `${d.epochs_done} / ${c.epochs ?? "?"}`, c.steps_per_epoch ? fmtN(c.steps_per_epoch) + " steps each" : ""],
+      ["Latest loss", d.loss != null ? d.loss.toFixed(4) : "-", "lower is better"],
+      ["Data", fmtN(c.n_train), "images"], ["Seed", String(c.seed ?? "-"), c.commit ? "code " + c.commit.slice(0, 7) : ""]);
+  } else if (d.kind === "dpo") {
+    const b = d.rows.find(r => r.best && d.end && r.epoch === d.end.best_epoch);
+    st.push(["Started from", short(c.base || "-"), ""], ["Your picks", `${c.n_pairs ?? "-"} pairs`, c.n_prompts ? `${c.n_prompts} prompts` : ""],
+      ["Best epoch", d.end && d.end.best_epoch ? String(d.end.best_epoch) : "-", b ? pct(b.pair_acc, 0) + " on unseen prompts" : ""],
+      ["Epochs", `${d.rows.length ? d.rows[d.rows.length - 1].epoch : 0} / ${c.epochs ?? "?"}`, ""]);
+  } else st.push(["Type", d.kind, ""], ["Rounds", String(d.rounds.length), ""]);
+  head.append(h("div", { class: "stats" }, st.map(([a, b, x]) => h("div", { class: "stat" }, h("span", { text: a }), h("b", { text: b }), x ? h("small", { text: x }) : null))));
+  if (d.status === "running" && d.progress) {
+    const p = d.progress;
+    head.append(h("div", { class: "bar", style: "margin-top:14px" }, h("i", { style: `width:${(p.frac * 100).toFixed(1)}%` })),
+      h("div", { class: "hint", text: d.kind === "train"
+        ? `Epoch ${p.epoch} of ${p.epochs} · step ${p.step.toLocaleString()} of ${p.total.toLocaleString()} · ${p.img_s} images/s · about ${fmtDur(p.eta_s)} left`
+        : `Epoch ${p.epoch} of ${p.epochs}` }));
+  }
+  kids.push(head);
+  // ---- charts
+  const cc = h("div", { class: "card" });
+  if (d.kind === "train") {
+    const spe = c.steps_per_epoch || 1;      // x in epochs, so ticks land on whole epochs
+    chart(cc, { title: "Training loss", sub: "smoothed · lower is better · start-up spike cropped", robust: true, pts: d.series.map(p => [p[0] / spe, p[1]]), xName: "epoch", xFmt: v => String(+v.toFixed(2)), yFmt: v => v.toFixed(4) });
+    const vr = d.rows.filter(r => r.val_loss != null);
+    if (vr.length > 1) chart(cc, { title: "Loss on sprites it never trained on", sub: "the honest score · if this rises while training loss falls, it is memorising", pts: vr.map(r => [r.epoch, r.val_loss]), xName: "epoch", xInt: true, yFmt: v => v.toFixed(4) });
+  } else if (d.kind === "dpo") {
+    const rows = d.rows;
+    if (rows.some(r => r.pair_acc != null)) {
+      chart(cc, { title: "Agrees with your picks on unseen prompts", sub: "50% = learned nothing that transfers", pts: rows.map(r => [r.epoch, r.pair_acc]), xName: "epoch", xInt: true, yFmt: v => (v * 100).toFixed(0) + "%", ref: 0.5, refLabel: "chance" });
+      chart(cc, { title: "Error on real sprites vs the starting model", sub: "rising = damaging what the model knew", pts: rows.map(r => [r.epoch, r.real_drift]), xName: "epoch", xInt: true, yFmt: v => (v >= 0 ? "+" : "") + (v * 100).toFixed(1) + "%", ref: 0.03, refLabel: "3% limit" });
+    } else chart(cc, { title: "Automatic reward", sub: "older run: no held-out check was recorded", pts: rows.map(r => [r.epoch, r.bench_reward]), xName: "epoch", xInt: true, yFmt: v => v.toFixed(3) });
+  } else if (d.rounds.length) chart(cc, { title: "Holdout reward", sub: "per round", pts: d.rounds.map(r => [r.round, r.holdout_reward]), xName: "round", xInt: true, yFmt: v => v.toFixed(3) });
+  if (cc.children.length) kids.push(cc);
+  // ---- sample viewer
+  if (d.images.length) {
+    const img = h("img", { alt: "sample grid", loading: "lazy" }), lab = h("span"), rng = h("input", { type: "range", min: 0, max: d.images.length - 1, step: 1 });
+    const follow = viewerPos[d.name] == null || viewerPos[d.name] >= d.images.length - 2;
+    const show = i => { i = Math.max(0, Math.min(d.images.length - 1, i)); viewerPos[d.name] = i; rng.value = i;
+      img.src = `/runs/${d.name}/${d.images[i]}`; lab.textContent = d.images[i].replace(/\D+/g, " ").trim().replace(/^0+(?=\d)/, "").replace(/^/, d.kind === "raft" ? "round " : "epoch "); };
+    rng.oninput = () => show(+rng.value);
+    kids.push(h("div", { class: "card viewer" }, h("h2", { text: "Samples" }), img,
+      h("div", { class: "ctl" }, h("button", { class: "btn sm", text: "‹ Prev", onclick: () => show(viewerPos[d.name] - 1) }), rng, lab,
+        h("button", { class: "btn sm", text: "Next ›", onclick: () => show(viewerPos[d.name] + 1) })),
+      h("div", { class: "hint", text: "Same prompts and seeds every time, so you can compare epochs fairly." })));
+    show(follow ? d.images.length - 1 : viewerPos[d.name]);
+  }
+  // ---- table
+  const has = ck => d.ckpts.includes(ck);
+  const acts = ck => has(ck) ? [h("button", { class: "btn sm", text: "Generate", onclick: () => { setCkpt(ck); go("generate"); } }),
+    d.kind === "train" ? h("button", { class: "btn sm hide-sm", text: "Tune", onclick: () => { setCkpt(ck); go("taste"); } }) : null,
+    d.kind === "train" ? h("button", { class: "btn sm hide-sm", text: "Continue", onclick: () => moreOpen(d, ck) }) : null] : [h("span", { class: "hint", text: "no file" })];
+  if (d.rows.length && d.kind !== "raft") {
+    const t = h("table");
+    if (d.kind === "train") {
+      const hasVal = d.rows.some(r => r.val_loss != null);
+      t.append(h("tr", {}, h("th", { text: "Epoch" }), h("th", { text: "Loss" }), hasVal && h("th", { text: "Unseen" }), h("th", { class: "hide-sm", text: "Time" }), h("th", {})));
+      for (const r of [...d.rows].reverse()) t.append(h("tr", {}, h("td", { text: r.epoch }), h("td", { text: r.loss.toFixed(4) }), hasVal && h("td", { text: r.val_loss != null ? r.val_loss.toFixed(4) : "–" }), h("td", { class: "hide-sm", text: fmtDur(r.seconds) }), h("td", { class: "act" }, acts(`runs/${d.name}/${r.ckpt}`))));
+    } else {
+      const full = d.rows.some(r => r.pair_acc != null);
+      t.append(h("tr", {}, h("th", { text: "Epoch" }), full ? h("th", { text: "Unseen prompts" }) : null, full ? h("th", { text: "Real-sprite error" }) : null, h("th", { class: "hide-sm", text: "Reward" }), h("th", {})));
+      for (const r of [...d.rows].reverse()) {
+        const best = d.end && d.end.best_epoch === r.epoch;
+        t.append(h("tr", { class: best ? "best" : "" }, h("td", {}, String(r.epoch), best ? h("span", { class: "tag running", style: "margin-left:8px", text: "best" }) : null),
+          full ? h("td", { text: pct(r.pair_acc, 0) }) : null, full ? h("td", { text: r.real_drift == null ? "-" : (r.real_drift >= 0 ? "+" : "") + pct(r.real_drift) }) : null,
+          h("td", { class: "hide-sm", text: r.bench_reward != null ? r.bench_reward.toFixed(3) : "-" }), h("td", { class: "act" }, acts(`runs/${d.name}/ckpt_dpo_e${String(r.epoch).padStart(3, "0")}.pt`))));
+      }
+    }
+    kids.push(h("div", { class: "card" }, h("h2", { text: "Checkpoints" }), h("div", { class: "scroll-x" }, t)));
+  }
+  // ---- log
+  if (d.job) {
+    const pre = h("pre", { class: "log", text: "Loading…" });
+    kids.push(h("details", { class: "card", open: d.status === "running" }, h("summary", { text: "Console output" }), pre));
+    api(`/api/jobs/${d.job}/log`).then(j => { pre.textContent = j.lines.join("\n") || "(no output yet)"; pre.scrollTop = pre.scrollHeight; }).catch(() => { pre.textContent = "(log not available)"; });
+  }
+  S.charts = S.charts.filter(x => !box.contains(x.box));
+  box.replaceChildren(...kids);
+  redrawCharts();
+}
+const epOf = ck => +(/ckpt_ep(\d+)\.pt$/.exec(ck) || [0, 0])[1];
+const lastEpCkpt = d => d.ckpts.filter(epOf).sort((a, b) => epOf(b) - epOf(a))[0];
+let more = null;
+function moreOpen(d, ck) {
+  more = { d, ck, ep: epOf(ck) };
+  const later = d.ckpts.filter(c => epOf(c) > more.ep).length;
+  $("#m-from").textContent = `Continues "${d.name}" from epoch ${more.ep} with the same model, data recipe and optimizer state.`
+    + (later ? ` The ${later} later checkpoint${later > 1 ? "s" : ""} of this run will be overwritten.` : "");
+  setMsg("#m-msg", ""); fillDevices(); moreHint(); $("#more").showModal();
+}
+function moreHint() {
+  const n = Math.max(1, +$("#m-extra").value || 0);
+  $("#m-hint").textContent = `Trains epochs ${more.ep + 1} to ${more.ep + n}. The learning rate follows the same curve stretched to ${more.ep + n} epochs, so it steps up a little first and then settles back down.`;
+}
+$("#m-extra").oninput = moreHint;
+$("#m-cancel").onclick = () => $("#more").close();
+$("#m-go").onclick = async () => {
+  const n = Math.floor(+$("#m-extra").value);
+  if (!(n >= 1)) return setMsg("#m-msg", "Enter how many extra epochs to train.", "err");
+  const { d, ck, ep } = more, b = $("#m-go");
+  b.disabled = true; setMsg("#m-msg", "Starting…");
+  try {
+    await api("/api/train/start", { size: d.cfg.size, epochs: ep + n, name: d.name, device: $("#m-dev").value, resume: ck,
+      lr: d.cfg.lr ?? "", batch: d.cfg.batch ?? "" });
+    $("#more").close(); toast(`Training ${n} more epoch${n > 1 ? "s" : ""} on ${d.name}`);
+    await poll(); await refreshRuns(); selectRun("train", d.name);
+  } catch (e) { setMsg("#m-msg", e.message, "err"); }
+  b.disabled = false;
+};
+async function stopJob(job) {
+  if (!await ask(`Stop "${job.name}"?`, "The process is ended right away. Checkpoints already saved at the end of each epoch are kept; the epoch in progress is lost.", "Stop it", true)) return;
+  try { await api(`/api/jobs/${job.id}/stop`, {}); toast("Stopped " + job.name); } catch (e) { toast(e.message, true); }
+  await poll(); refreshRuns();
+}
+
+// ============================================================ start jobs ==
+function fillDevices() {
+  const g = (S.status && S.status.gpus) || [];
+  for (const sel of $$("select.dev")) {
+    const keep = sel.value;
+    sel.replaceChildren(...g.map(x => { const free = x.mem_total != null ? ((x.mem_total - x.mem_used) / 1024).toFixed(1) + " GB free" : "";
+      return h("option", { value: x.device, text: `${x.name} · ${free}${x.job ? " · running " + x.job : ""}` }); }));
+    if (keep && g.some(x => x.device === keep)) sel.value = keep;
+    else { const best = [...g].filter(x => !x.job).sort((a, b) => (b.mem_total - b.mem_used) - (a.mem_total - a.mem_used))[0]; if (best) sel.value = best.device; }
+  }
+}
+async function loadMeta() {
+  S.meta = await api("/api/meta");
+  $("#t-size").replaceChildren(...S.meta.sizes.map(z => h("option", { value: z.size, text: `${z.size} · width ${z.base_ch}, depth ${z.num_res} · lr ${z.lr}` })));
+  $("#t-size").value = "medium";
+}
+$("#t-go").onclick = async () => {
+  const body = { size: $("#t-size").value, epochs: $("#t-epochs").value, name: $("#t-name").value.trim(), device: $("#t-dev").value,
+    resume: $("#t-resume").value, lr: $("#t-lr").value.trim(), batch: $("#t-batch").value, seed: $("#t-seed").value };
+  if (!body.name) return setMsg("#t-msg", "Give the run a name.", "err");
+  const dev = $("#t-dev").selectedOptions[0];
+  if (!await ask(body.resume ? "Continue training?" : "Start training?", `${body.size} model, ${body.epochs} epochs, run "${body.name}" on ${dev ? dev.textContent.split(" · ")[0] : "?"}. It keeps running if you close this page.`, "Start")) return;
+  const b = $("#t-go"); b.disabled = true; setMsg("#t-msg", "Starting…");
+  try {
+    await api("/api/train/start", body);
+    setMsg("#t-msg", "Started. The first numbers appear in about a minute.", "ok"); toast("Training started"); $("#t-new").open = false;
+    await poll(); await refreshRuns(); selectRun("train", body.name);
+  } catch (e) { setMsg("#t-msg", e.message, "err"); }
+  b.disabled = false;
+};
+$("#d-go").onclick = async () => {
+  const body = { ckpt: S.ckpt, name: $("#d-name").value.trim(), epochs: $("#d-epochs").value, device: $("#d-dev").value,
+    beta: $("#d-beta").value, lr: $("#d-lr").value, holdout: $("#d-hold").value, eval_every: $("#d-every").value };
+  if (!body.name) return setMsg("#d-msg", "Give the run a name.", "err");
+  if (!await ask("Start fine-tuning?", `Fine-tune ${short(S.ckpt)} on the rounds you ranked for it, ${body.epochs} epochs, as "dpo_${body.name}".`, "Start")) return;
+  const b = $("#d-go"); b.disabled = true; setMsg("#d-msg", "Starting…");
+  try {
+    await api("/api/dpo/start", body);
+    setMsg("#d-msg", "Started. Results appear at the first check.", "ok"); toast("Fine-tuning started");
+    await poll(); await refreshRuns(); selectRun("dpo", "dpo_" + body.name);
+  } catch (e) { setMsg("#d-msg", e.message, "err"); }
+  b.disabled = false;
+};
+
+// ============================================================ taste: ranking ==
+const tq = { i: -1, ranked: new Set(), counts: [], goal: 1, total: 0, round: null, busy: false, started: false };
+function tqEnsure() { if (!tq.round && !tq.busy && S.ckpt) tqStart(); }
+function tqApply(d) {
+  tq.ranked = new Set(d.idx); tq.counts = d.counts; tq.goal = d.goal; tq.total = d.total;
+  $("#q-bar").style.width = (d.total ? d.ranked / d.total * 100 : 0) + "%";
+  $("#q-pos").textContent = `${d.ranked} of ${d.total} prompts`;
+  $("#q-rounds").textContent = d.rounds_all; $("#q-pairs").textContent = `about ${d.rounds_all * 7} training pairs`;
+  $("#q-cov").textContent = `${d.counts.filter(x => x > 0).length} / ${d.total}`; $("#q-pass").textContent = "pass " + d.goal;
+  $("#q-more").hidden = d.ranked < d.total;
+}
+async function tqStart() {
+  setMsg("#q-msg", "Loading your progress…");
+  try { tqApply(await api(`/tourney/done?ckpt=${encodeURIComponent(S.ckpt)}&goal=${tq.goal}`)); }
+  catch (e) { return setMsg("#q-msg", e.message, "err"); }
+  tq.i = -1; tqNext();
+}
+function tqNext() {
+  for (let k = 1; k <= tq.total; k++) { const idx = (tq.i + k) % tq.total; if (!tq.ranked.has(idx)) return tqLoad(idx); }
+  tq.round = null; $("#q-prompt").textContent = "All prompts ranked"; $("#q-round").textContent = ""; $("#q-grid").replaceChildren();
+  setMsg("#q-msg", `Pass ${tq.goal} is complete. Start fine-tuning, or do another pass with fresh candidates for more data.`, "ok");
+}
+async function tqLoad(i) {
+  if (tq.busy) return;
+  tq.busy = true; tq.i = i; const ck = S.ckpt;
+  $("#q-prompt").textContent = "…"; $("#q-round").textContent = ""; $("#q-grid").style.opacity = .35;
+  try {
+    const j = await api(`/tourney/round?i=${i}&ckpt=${encodeURIComponent(ck)}`);
+    if (ck !== S.ckpt) { tq.busy = false; return tqStart(); }
+    tq.round = j;
+    $("#q-prompt").textContent = j.prompt; $("#q-round").textContent = `prompt ${i + 1} of ${tq.total}` + (tq.goal > 1 ? ` · pass ${tq.goal}` : "");
+    $("#q-grid").replaceChildren(...j.imgs.map((im, k) => h("div", { class: "tq-cell" },
+      h("img", { class: "tile", src: im.png, alt: "candidate " + (k + 1), tabindex: 0, onclick: () => tqPick(k) }), h("kbd", { text: k + 1 }),
+      fxButton(k))));
+    setMsg("#q-msg", "Tap the best one. Nearly right? Use its pencil to fix a pixel first. None good? Try a new eight, or skip.");
+  } catch (e) { setMsg("#q-msg", e.message, "err"); }
+  $("#q-grid").style.opacity = 1; tq.busy = false;
+}
+// ---- touch-up editor: fix a stray pixel on a nearly-right sprite, then pick it.
+// The trainer pairs the fixed sprite against the original, so it learns exactly that fix.
+const fx = { k: -1, orig: null, px: null, hist: [], color: null };
+function fxButton(k) {
+  const b = h("button", { class: "tq-fix", title: "Touch up, then pick", "aria-label": "Touch up candidate " + (k + 1), onclick: e => { e.stopPropagation(); fxOpen(k); } });
+  b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  return b;
+}
+function fxOpen(k) {
+  if (!tq.round || tq.busy) return;
+  fx.k = k; fx.orig = Uint8Array.from(atob(tq.round.imgs[k].raw), c => c.charCodeAt(0)); fx.px = fx.orig.slice(); fx.hist = []; fx.color = null;
+  const seen = new Map();
+  for (let i = 0; i < 768; i += 3) { const key = fx.orig[i] << 16 | fx.orig[i + 1] << 8 | fx.orig[i + 2]; seen.set(key, (seen.get(key) || 0) + 1); }
+  const cols = [...seen].sort((a, b) => b[1] - a[1]).slice(0, 20).map(x => x[0]);
+  const pick = (btn, c) => { fx.color = c; $$("#fx-pal button").forEach(x => x.classList.toggle("on", x === btn)); };
+  const auto = h("button", { class: "auto on", text: "Smart fill", title: "Blend the pixel into its neighbours", onclick: e => pick(e.currentTarget, null) });
+  $("#fx-pal").replaceChildren(auto, ...cols.map(c => {
+    const hex = "#" + c.toString(16).padStart(6, "0");
+    return h("button", { style: "background:" + hex, title: hex, "aria-label": "colour " + hex, onclick: e => pick(e.currentTarget, c) });
+  }));
+  fxDraw(); $("#fix").showModal();
+}
+function fxDraw() {
+  const im = new ImageData(16, 16);
+  for (let i = 0; i < 256; i++) { im.data[i * 4] = fx.px[i * 3]; im.data[i * 4 + 1] = fx.px[i * 3 + 1]; im.data[i * 4 + 2] = fx.px[i * 3 + 2]; im.data[i * 4 + 3] = 255; }
+  $("#fx-cv").getContext("2d").putImageData(im, 0, 0);
+  let n = 0; for (let i = 0; i < 256; i++) if (fx.px[i * 3] !== fx.orig[i * 3] || fx.px[i * 3 + 1] !== fx.orig[i * 3 + 1] || fx.px[i * 3 + 2] !== fx.orig[i * 3 + 2]) n++;
+  fx.changed = n;
+  setMsg("#fx-msg", n ? `${n} pixel${n > 1 ? "s" : ""} changed` + (n > 24 ? ". That is a lot: big redraws teach less than small fixes." : "") : "Nothing changed yet.", n > 24 ? "err" : "");
+  $("#fx-save").textContent = n ? "Save fix as best" : "Pick as is";
+}
+function fxNeighbour(x, y) {      // most common colour around the pixel, ignoring its own colour
+  const own = fx.px[(y * 16 + x) * 3] << 16 | fx.px[(y * 16 + x) * 3 + 1] << 8 | fx.px[(y * 16 + x) * 3 + 2], votes = new Map();
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const u = x + dx, v = y + dy; if ((!dx && !dy) || u < 0 || v < 0 || u > 15 || v > 15) continue;
+    const i = (v * 16 + u) * 3, c = fx.px[i] << 16 | fx.px[i + 1] << 8 | fx.px[i + 2];
+    if (c !== own) votes.set(c, (votes.get(c) || 0) + (dx && dy ? 1 : 2));     // edge neighbours count double
+  }
+  return votes.size ? [...votes].sort((a, b) => b[1] - a[1])[0][0] : own;
+}
+$("#fx-cv").addEventListener("pointerdown", e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  const x = Math.min(15, Math.max(0, Math.floor((e.clientX - r.left) / r.width * 16))), y = Math.min(15, Math.max(0, Math.floor((e.clientY - r.top) / r.height * 16)));
+  const c = fx.color == null ? fxNeighbour(x, y) : fx.color, i = (y * 16 + x) * 3;
+  if (fx.px[i] === (c >> 16 & 255) && fx.px[i + 1] === (c >> 8 & 255) && fx.px[i + 2] === (c & 255)) return;
+  fx.hist.push([i, fx.px[i], fx.px[i + 1], fx.px[i + 2]]);
+  fx.px[i] = c >> 16 & 255; fx.px[i + 1] = c >> 8 & 255; fx.px[i + 2] = c & 255; fxDraw();
+});
+$("#fx-undo").onclick = () => { const s = fx.hist.pop(); if (s) { fx.px[s[0]] = s[1]; fx.px[s[0] + 1] = s[2]; fx.px[s[0] + 2] = s[3]; fxDraw(); } };
+$("#fx-reset").onclick = () => { fx.px = fx.orig.slice(); fx.hist = []; fxDraw(); };
+$("#fx-cancel").onclick = () => $("#fix").close();
+$("#fx-save").onclick = () => {
+  const fixed = fx.changed ? btoa(String.fromCharCode(...fx.px)) : null;
+  $("#fix").close(); tqPick(fx.k, fixed);
+};
+async function tqPick(k, fixed) {
+  if (!tq.round || tq.busy || k >= tq.round.imgs.length) return;
+  tq.busy = true; const r = tq.round;
+  $$("#q-grid .tile")[k].style.borderColor = "var(--accent)";
+  try {
+    const body = { prompt: r.prompt, images: r.imgs.map(x => x.raw), pick: k, ckpt: S.ckpt, seed: r.seed, goal: tq.goal };
+    if (fixed) body.fixed = fixed;
+    const j = await api("/tourney/pick", body);
+    if (fixed) toast("Saved with your fix");
+    tqApply(j); tq.round = null; tq.busy = false; tqNext();      // round is spent: a second tap can't save it twice
+  } catch (e) { setMsg("#q-msg", "Not saved: " + e.message, "err"); tq.busy = false; }
+}
+async function tqUndo() {
+  if (tq.busy) return; tq.busy = true;
+  try {
+    const j = await api("/tourney/undo", { ckpt: S.ckpt, goal: tq.goal });
+    tqApply(j); tq.busy = false; toast(`Removed your pick for "${j.undone}"`);
+    if (j.undone_i >= 0) tqLoad(j.undone_i); else tqNext();
+  } catch (e) { toast(e.message, true); tq.busy = false; }
+}
+$("#q-reroll").onclick = () => { if (tq.round) tqLoad(tq.i); };
+$("#q-skip").onclick = () => { if (tq.total) tqLoad((tq.i + 1) % tq.total); };
+$("#q-undo").onclick = tqUndo;
+$("#q-more").onclick = () => { tq.goal += 1; tq.round = null; tqStart(); };
+document.addEventListener("keydown", e => {
+  if (S.view !== "taste" || e.ctrlKey || e.metaKey || e.altKey || $("dialog[open]")) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+  if (e.key >= "1" && e.key <= "8") tqPick(+e.key - 1);
+  else if (e.key === "r" || e.key === "R") $("#q-reroll").click();
+  else if (e.key === "s" || e.key === "S") $("#q-skip").click();
+  else if (e.key === "u" || e.key === "U") tqUndo();
+});
+async function refreshPrefs() { /* the stats come from tqApply; this keeps them fresh when the tab reopens */
+  if (!S.ckpt || tq.busy) return;
+  try { const d = await api(`/tourney/done?ckpt=${encodeURIComponent(S.ckpt)}&goal=${tq.goal}`); if (!tq.busy) tqApply(d); } catch (e) { /* shown elsewhere */ }
+}
+
+// ============================================================ system ==
+function renderSystem() {
+  const st = S.status; if (!st) return;
+  $("#s-gpus").replaceChildren(...st.gpus.map(g => {
+    const f = g.mem_total ? g.mem_used / g.mem_total : 0;
+    return h("div", { class: "stat gpu" }, h("b", { text: g.name }), h("small", { text: g.device + (g.job ? " · running " + g.job : " · no job from here") }),
+      h("div", { class: "m" }, h("span", { text: "Memory" }), h("span", { text: g.mem_total ? `${(g.mem_used / 1024).toFixed(1)} / ${(g.mem_total / 1024).toFixed(0)} GB` : "-" })),
+      h("div", { class: "bar" + (f > .9 ? " red" : f > .7 ? " amber" : "") }, h("i", { style: `width:${(f * 100).toFixed(0)}%` })),
+      h("div", { class: "m" }, h("span", { text: "Load" }), h("span", { text: (g.util ?? "-") + "%" + (g.temp != null ? ` · ${Math.round(g.temp)}°C` : "") })),
+      h("div", { class: "bar" }, h("i", { style: `width:${g.util || 0}%` })));
+  }));
+  $("#s-jobs").replaceChildren(...(st.jobs.length ? st.jobs.map(j => h("div", { class: "job" },
+    h("div", { class: "who" }, h("b", { text: j.name }), " ", tagFor(j.state), h("small", { text: `${j.kind === "dpo" ? "fine-tune" : "training"} · ${j.device} · started ${ago(j.started)}` + (j.progress ? ` · epoch ${j.progress.epoch}/${j.progress.epochs}` : "") })),
+    h("button", { class: "btn sm", text: "Log", onclick: () => showLog(j) }),
+    h("button", { class: "btn sm", text: "Open", onclick: () => { const k = j.kind === "dpo" ? "dpo" : "train"; go(k === "dpo" ? "taste" : "train"); selectRun(k, j.run); } }),
+    j.state === "running" ? h("button", { class: "btn sm danger", text: "Stop", onclick: () => stopJob(j) }) : null))
+    : [h("div", { class: "empty", text: "No jobs yet. Start one from Train or Taste." })]));
+}
+let logJob = null;
+async function showLog(j) {
+  logJob = j; $("#s-logcard").hidden = false; $("#s-logtitle").textContent = "Log · " + j.name;
+  try { const r = await api(`/api/jobs/${j.id}/log`); const p = $("#s-log"); p.textContent = r.lines.join("\n") || "(no output yet)"; p.scrollTop = p.scrollHeight; } catch (e) { $("#s-log").textContent = e.message; }
+}
+$("#s-logclose").onclick = () => { logJob = null; $("#s-logcard").hidden = true; };
+function renderAllRuns() {
+  const t = $("#s-runs");
+  t.replaceChildren(h("tr", {}, h("th", { text: "Run" }), h("th", { text: "Type" }), h("th", { text: "Status" }), h("th", { text: "Progress" }), h("th", { class: "hide-sm", text: "Checkpoints" }), h("th", { class: "hide-sm", text: "Last change" })),
+    ...S.runs.map(r => h("tr", {}, h("td", { text: r.name }), h("td", { text: r.kind === "dpo" ? "fine-tune" : r.kind === "raft" ? "reward tuning" : r.kind === "train" ? "training" : r.kind }), h("td", {}, tagFor(r.status)),
+      h("td", { text: `${r.epochs_done}/${r.epochs ?? "?"}` }), h("td", { class: "hide-sm", text: r.n_ckpts }), h("td", { class: "hide-sm", text: ago(r.mtime) }))));
+}
+
+// ============================================================ polling ==
+let prevRunning = "";
+async function poll() {
+  let st;
+  try { st = await api("/api/status"); }
+  catch (e) { $("#chip-jobs").replaceChildren(h("span", { class: "dot bad" }), h("span", { text: "offline" })); return; }
+  S.status = st;
+  const run = st.jobs.filter(j => j.state === "running");
+  $("#chip-jobs").replaceChildren(h("span", { class: "dot " + (run.length ? "run" : "ok") }),
+    h("span", { text: run.length ? (run.length === 1 ? `${run[0].name}` + (run[0].progress ? ` · ${Math.round(run[0].progress.frac * 100)}%` : " · starting") : `${run.length} jobs running`) : "idle" }));
+  const busiest = [...st.gpus].sort((a, b) => (b.util || 0) - (a.util || 0))[0];
+  $("#chip-gpu").textContent = busiest ? `${busiest.name} ${busiest.util ?? 0}%` : "";
+  $("#nb-train").hidden = !run.some(j => j.kind === "train"); $("#nb-taste").hidden = !run.some(j => j.kind === "dpo");
+  fillDevices();
+  if (S.view === "system") { renderSystem(); if (logJob) showLog(logJob); }
+  const sig = run.map(j => j.id).join();
+  if (sig !== prevRunning) { prevRunning = sig; loadCkpts().catch(() => {}); refreshRuns(); }
+}
+let tick = 0;
+setInterval(() => {
+  if (document.hidden) return;
+  tick++; poll();
+  if (tick % 3 === 0 && S.view !== "generate") {
+    refreshRuns();
+    for (const k of ["train", "dpo"]) { const r = S.runs.find(x => x.name === S.sel[k]); if (r && r.status === "running" && S.view === (k === "train" ? "train" : "taste")) selectRun(k, r.name, true); }
+    if (S.runs.some(r => r.status === "running")) loadCkpts().catch(() => {});
+  }
+}, 4000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+
+// ============================================================ boot ==
+(async function boot() {
+  try { await loadCkpts(); } catch (e) { setMsg("#g-msg", e.message, "err"); }
+  go((location.hash || "#generate").slice(1));
+  await poll();
+  try { await loadMeta(); } catch (e) { /* form stays empty */ }
+  fillDevices(); refreshRuns();
+  addEventListener("hashchange", () => go(location.hash.slice(1)));
+})();
+</script>
+</body>
+</html>

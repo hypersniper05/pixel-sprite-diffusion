@@ -1,0 +1,14 @@
+﻿.venv/
+.hf_cache/
+.torch_cache/
+__pycache__/
+*.pyc
+data/
+runs/**
+!runs/*/
+!runs/*/run_log.jsonl
+!runs/*/samples_ep*.png
+
+final/*.pt
+release/onnx/*.onnx
+publish/
